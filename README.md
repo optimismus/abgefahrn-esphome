@@ -37,7 +37,7 @@ Zugriff von unterwegs braucht einen Router im Wohnmobil **und** eine Verbindung 
 4. Blöcke für Geräte löschen, die man nicht hat (nächster Abschnitt).
 5. **Validieren** klicken, dann **Installieren**. Beim ersten Mal per USB-Kabel mit Chrome oder Edge (Firefox geht dafür nicht), danach geht es per WLAN. Das erste Kompilieren kann bis zu 30 Minuten dauern. Das Fenster dabei sichtbar lassen.
 
-Verdrahtung für Truma: [Hardware-Anleitung von Havanti](https://github.com/havanti/esphome-truma/blob/main/hardware/README.md). Achtung, bei unserem LIN-Modul (T151) waren TX und RX anders beschriftet als erwartet, sie mussten getauscht werden.
+Verdrahtung für Truma: [Hardware-Anleitung von Havanti](https://github.com/havanti/esphome-truma/blob/main/hardware/README.md). Achtung, bei unserem LIN-Modul (T151) sind TX und RX aus Sicht des Moduls beschriftet und mussten getauscht werden. Die Anleitung enthält dazu seit Dezember 2026 den Hinweis „Beschriftung prüfen“ samt Messanleitung, danke an Roland von Havanti ([Issue 46](https://github.com/havanti/esphome-truma/issues/46)).
 
 ## Was ist getestet?
 
