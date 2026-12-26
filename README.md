@@ -29,6 +29,8 @@ Truma und Bluetooth laufen auf zwei getrennten ESP32. Man kann also auch nur ein
 
 Zugriff von unterwegs braucht einen Router im Wohnmobil **und** eine Verbindung nach Hause, zum Beispiel WireGuard. Steht das Wohnmobil im heimischen WLAN, ist kein eigener Router nötig.
 
+**Nur 2,4 GHz:** Der ESP32 kennt kein 5-GHz-WLAN. Das 2,4-GHz-Band muss also eingeschaltet sein, im Heim-WLAN, im Gastnetz und am Router im Wohnmobil. Meist ist es das, bei uns war es an zwei Stellen aus.
+
 ## Kurz und knapp zum Laufen bringen
 
 1. ESPHome Device Builder installieren: [esphome.io/install](https://esphome.io/install/) (Windows, Mac oder Home Assistant). Nötig ist ESPHome 2026.11.2 oder neuer.

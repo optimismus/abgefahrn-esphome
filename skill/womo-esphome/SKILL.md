@@ -40,6 +40,7 @@ Die Person ist meist Laie bei Elektronik und ESPHome. Einfach erklären, einen S
 - **Liontron:** Der Block `liontron` (JBD-BMS) läuft bei uns mit einer Liontron-Batterie. Bei Liontron nicht nach dem BMS fragen, sondern den Block verwenden und das als Annahme nennen. Bei anderen Marken klären, ob ein JBD-BMS verbaut ist.
 - **BMS:** Nur eine Verbindung gleichzeitig, die Hersteller-App muss getrennt sein. `update_interval: 5s` hat sich bewährt, 30 s nicht.
 - **WireGuard zur FritzBox:** Zu Hause muss der ESP ins Gastnetz. Das ändert nichts an der YAML, also nicht danach fragen, sondern bei `wifi_home_ssid` darauf hinweisen. Eine eigene Verbindung pro ESP, Port aus der FritzBox-Datei übernehmen. Getestet mit öffentlicher IPv4-Adresse zu Hause.
+- **Nur 2,4 GHz:** Der klassische ESP32 kann kein 5-GHz-WLAN. Bei den WLAN-Werten darauf hinweisen, dass das 2,4-GHz-Band eingeschaltet sein muss, auch im Gastnetz, am Womo-Router und im Handy-Hotspot.
 - **Fremde WLANs:** Der ESP kennt nur die eingetragenen Netze und kann keine Anmeldeseiten. Campingplatz-WLAN gibt der Router im Womo weiter.
 - **API-Schlüssel:** Die Werte in `secrets.example.txt` sind öffentliche Beispiele (Text „UNSICHER“). Immer darauf hinweisen, dass sie vor dem Einbau ersetzt werden müssen.
 - **secrets.yaml:** ESPHome hat eine eigene, in Home Assistant `/config/esphome/secrets.yaml`.
@@ -53,6 +54,7 @@ Komplette YAML und Log ab der ersten Fehlermeldung ansehen, dann die wahrscheinl
 
 | Symptom | Zuerst prüfen |
 |---|---|
+| Hotspot da, aber der ESP kommt nicht ins WLAN ("No networks found") | 2,4 GHz im WLAN, Gastnetz oder Womo-Router ausgeschaltet (der ESP32 kann kein 5 GHz), Name oder Passwort falsch geschrieben, zu weit weg |
 | LED an, aber weder WLAN noch Hotspot | Stromversorgung: mit Powerbank testen |
 | Handy zeigt am Hotspot „No permission“ | Automatisches Anmeldefenster, kann kein Passwort abfragen. `http://192.168.4.1` im normalen Browser öffnen |
 | `Secret ... not defined` | Name in der richtigen `secrets.yaml`, Schreibweise |
