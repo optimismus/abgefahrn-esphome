@@ -1,0 +1,268 @@
+# Truma-Heizung im Wohnmobil mit ESPHome
+#
+#   Podcast:  https://www.abgefahrn-podcast.de
+#   Artikel:  https://www.abgefahrn-podcast.de/diy-smart-womo-ab-10-euro-batterie-und-truma-aufs-handy/
+#   Episode:  folgt
+#
+# Erfahrungsbericht, keine Anleitung. Nachbau auf eigene Verantwortung, siehe README.
+# Alle !secret-Werte stehen in der secrets.yaml, Vorlage: secrets.example.txt
+
+# ----- Hier unterscheiden sich die beiden ESPs -----
+substitutions:
+  name: truma-esp
+  friendly_name: Truma
+  hotspot_ssid: "Truma-ESP"
+  wifi_power_save: none            # stabilstes WLAN
+  api_key: !secret truma_api_key
+  wg_address: !secret truma_wg_address
+  wg_private_key: !secret truma_wg_private_key
+  wg_psk: !secret truma_wg_psk
+
+# =====================================================================
+# GEMEINSAMER TEIL: in truma-esp.yaml und ble-esp.yaml identisch
+# =====================================================================
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: "2026.11.2"         # älter darf ESPHome nicht sein
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO                      # zur Fehlersuche: DEBUG oder VERY_VERBOSE
+
+# ----- Stufe 1: Webinterface im Browser, ohne Internet, ohne Home Assistant -----
+web_server:
+  port: 80
+  version: 3
+  local: true                      # Oberfläche liegt auf dem ESP, kein Internet nötig
+  auth:
+    type: digest
+    username: admin
+    password: !secret esp_web_password
+
+# ----- Stufe 2: Home Assistant (wer keins hat, lässt den Block einfach stehen) -----
+api:
+  encryption:
+    key: ${api_key}
+  reboot_timeout: 0s               # sonst Neustart alle 15 Minuten, wenn kein HA verbunden ist
+
+# Updates per WLAN, abgesichert mit dem API-Schlüssel
+ota:
+  - platform: esphome
+    encryption: {}
+
+wifi:
+  power_save_mode: ${wifi_power_save}
+  reboot_timeout: 0s
+  post_connect_roaming: false      # verträgt sich nicht mit dem dauerhaften Hotspot
+  # Es genügt, wenn eines der beiden Netze erreichbar ist. Wer nur eines hat, lässt
+  # das andere stehen oder löscht es. Gar kein WLAN: "networks:" samt Einträgen
+  # löschen und unten zusätzlich die Zeile "ap_mode: ALWAYS_ON".
+  networks:
+    - ssid: !secret wifi_home_ssid
+      password: !secret wifi_home_password
+      priority: 10
+    - ssid: !secret wifi_womo_ssid
+      password: !secret wifi_womo_password
+      priority: 5
+  # Eigener Hotspot, dauerhaft an. Webinterface dort: http://192.168.4.1
+  ap:
+    ssid: ${hotspot_ssid}
+    password: !secret esp_ap_password
+    ap_mode: ALWAYS_ON
+
+# Absichtlich KEIN captive_portal: Ohne WLAN-Verbindung zeigt es im Hotspot auf jeder
+# Seite nur das WLAN-Formular, das Webinterface wäre dann nicht erreichbar.
+
+# Uhrzeit aus dem Internet. WireGuard braucht sie, alles andere läuft auch ohne.
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Berlin
+    servers:
+      - 0.pool.ntp.org
+      - 1.pool.ntp.org
+
+button:
+  - platform: restart
+    name: "Neustart"
+  - platform: safe_mode
+    name: "Neustart (Safe Mode)"
+
+sensor:
+  - platform: wifi_signal
+    name: "WLAN Signal"
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: uptime
+    name: "Laufzeit"
+    entity_category: diagnostic
+
+# =====================================================================
+# BAUSTEINE: Jeder Block unter "packages:" ist in sich vollständig.
+#
+# Block nicht gebraucht? Alles von einer Linie "# -----" bis zur nächsten löschen
+# oder auskommentieren (jede Zeile mit "# " beginnen). Danach auf "Validieren" klicken.
+# Die übrigen Blöcke bleiben unverändert, die Einrückung nicht anfassen.
+# =====================================================================
+packages:
+
+  # -------------------------------------------------------------------
+  # OPTIONAL: WireGuard, verbindet den ESP von unterwegs mit der FritzBox zu Hause.
+  # Einschalten: bei allen folgenden Zeilen bis zur nächsten Linie "# " entfernen.
+  # - Zu Hause gehört der ESP dann ins GASTNETZ, nicht ins normale Heim-WLAN
+  #   (Heimnetz und Tunnel hätten sonst denselben Adressbereich).
+  # - Jeder ESP braucht seine eigene WireGuard-Verbindung in der FritzBox.
+  # - Von uns getestet mit einer öffentlichen IPv4-Adresse zu Hause.
+  # -------------------------------------------------------------------
+  # wireguard:
+  #   esp32:
+  #     framework:
+  #       sdkconfig_options:
+  #         CONFIG_LWIP_TCP_MSS: "1200"  # kleinere Pakete, sonst hängen Updates im Tunnel
+  #   wifi:
+  #     use_address: ${wg_address}       # Updates und Logs laufen über den Tunnel
+  #   wireguard:
+  #     time_id: sntp_time
+  #     address: ${wg_address}
+  #     netmask: 255.255.255.0
+  #     private_key: ${wg_private_key}
+  #     peer_endpoint: !secret wg_endpoint
+  #     peer_port: !secret wg_port
+  #     peer_public_key: !secret wg_peer_public_key
+  #     peer_preshared_key: ${wg_psk}
+  #     peer_allowed_ips:
+  #       - !secret wg_allowed_ips
+  #     peer_persistent_keepalive: 25s
+  #     reboot_timeout: 0s
+  #   binary_sensor:
+  #     - platform: wireguard
+  #       status:
+  #         name: "WireGuard Status"
+  #         entity_category: diagnostic
+  #   sensor:
+  #     - platform: wireguard
+  #       latest_handshake:
+  #         name: "WireGuard letzter Handshake"
+  #         entity_category: diagnostic
+
+  # -------------------------------------------------------------------
+  # Truma Combi (Gas) mit CP Plus, angeschlossen über den LIN-Bus
+  # Komponente: https://github.com/havanti/esphome-truma (GPL-3.0)
+  # Verdrahtung: https://github.com/havanti/esphome-truma/blob/main/hardware/README.md
+  # Andere Heizung oder Klimaanlage? https://havanti.github.io/esphome-truma/?lang=de
+  # -------------------------------------------------------------------
+  truma:
+    external_components:
+      - source:
+          type: git
+          url: https://github.com/havanti/esphome-truma.git
+          ref: v1.1.4                # fester Stand, mit dem diese Datei geprüft wurde
+        components: [truma_inetbox, uart]
+
+    uart:
+      - id: lin_uart_bus
+        tx_pin: 17
+        rx_pin: 16
+        baud_rate: 9600
+        stop_bits: 2
+
+    truma_inetbox:
+      uart_id: lin_uart_bus
+      time_id: sntp_time
+      lin_checksum: VERSION_2
+
+    # Uhr des CP Plus automatisch stellen (nach Reset oder Stromausfall)
+    time:
+      - id: !extend sntp_time
+        on_time_sync:
+          then:
+            - truma_inetbox.clock.set:
+
+    climate:
+      - platform: truma_inetbox
+        name: "Raum"
+        type: ROOM
+      - platform: truma_inetbox
+        name: "Wasser"
+        type: WATER
+
+    number:
+      - platform: truma_inetbox
+        name: "Zieltemperatur Raum"
+        type: TARGET_ROOM_TEMPERATURE
+      - platform: truma_inetbox
+        name: "Zieltemperatur Wasser"
+        type: TARGET_WATER_TEMPERATURE
+
+    select:
+      - platform: truma_inetbox
+        name: "Energiemix"
+        type: HEATER_ENERGY_MIX_GAS
+      - platform: truma_inetbox
+        name: "Lüfter"
+        type: HEATER_FAN_MODE_COMBI
+
+    switch:
+      - platform: template
+        name: "Raumheizung ein"
+        restore_mode: DISABLED    # beim Start des ESP nichts an die Heizung senden
+        lambda: |-
+          return id(HEATER_ROOM).state;
+        turn_on_action:
+          - truma_inetbox.heater.set_target_room_temperature:
+              temperature: 16        # Starttemperatur beim Einschalten
+              heating_mode: ECO
+        turn_off_action:
+          - truma_inetbox.heater.set_target_room_temperature:
+              temperature: 0
+      - platform: template
+        name: "Warmwasser ein"
+        restore_mode: DISABLED    # beim Start des ESP nichts an die Heizung senden
+        lambda: |-
+          return id(HEATER_WATER).state;
+        turn_on_action:
+          - truma_inetbox.heater.set_target_water_temperature:
+              temperature: 80        # 40 = ECO, 60 = HOT, 80 = BOOST
+        turn_off_action:
+          - truma_inetbox.heater.set_target_water_temperature:
+              temperature: 0
+
+    sensor:
+      - platform: truma_inetbox
+        name: "Raumtemperatur"
+        type: CURRENT_ROOM_TEMPERATURE
+      - platform: truma_inetbox
+        name: "Wassertemperatur"
+        type: CURRENT_WATER_TEMPERATURE
+      - platform: truma_inetbox
+        name: "Heizung Fehlercode"
+        type: HEATER_ERROR_CODE
+      - platform: truma_inetbox
+        name: "Betriebsstatus"
+        type: OPERATING_STATUS
+
+    binary_sensor:
+      - platform: truma_inetbox
+        name: "CP Plus alive"        # Ein = der ESP spricht mit dem CP Plus
+        type: CP_PLUS_CONNECTED
+      - platform: truma_inetbox
+        name: "Heizung Fehler"
+        type: HEATER_HAS_ERROR
+      - platform: truma_inetbox
+        name: "Raumheizung aktiv"
+        type: HEATER_ROOM
+        id: HEATER_ROOM
+      - platform: truma_inetbox
+        name: "Warmwasser aktiv"
+        type: HEATER_WATER
+        id: HEATER_WATER
+
+    text_sensor:
+      - platform: truma_inetbox
+        name: "ESPHome Truma Version"

@@ -1,0 +1,6 @@
+# Niemals veröffentlichen: enthält Passwörter und Schlüssel
+secrets.yaml
+*.conf
+
+# Arbeitsdateien von ESPHome
+.esphome/
