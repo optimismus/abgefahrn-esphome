@@ -45,7 +45,7 @@ Die Person ist meist Laie bei Elektronik und ESPHome. Einfach erklären, einen S
 - **secrets.yaml:** ESPHome hat eine eigene, in Home Assistant `/config/esphome/secrets.yaml`.
 
 - **Strom:** USB-Buchsen im Wohnmobil reichen oft nicht, obwohl die LED leuchtet. Mit Powerbank gegenprüfen, dauerhaft Step-down 12 auf 5 Volt mit Sicherung.
-- **Pegel am LIN-Modul:** 5 Volt, ESP32-Pins vertragen das nicht. Pegelwandler (bidirektional, 3,3/5 V) empfehlen. Bei Widerständen immer erst ohne ESP messen lassen, Ziel 2,5 bis 3,4 Volt.
+- **Pegel am LIN-Modul:** 5 Volt, ESP32-Pins vertragen das nicht. Pegelwandler (bidirektional, 3,3/5 V) empfehlen. Bei Widerständen immer erst ohne ESP messen lassen, Ziel 2,5 bis 3,4 Volt. Unter dem Namen T151 gibt es verschiedene Platinen: Manche beschriften TX/RX aus Sicht des Moduls, manche aus Sicht des ESP. Manche geben am Ausgang 5 Volt aus, andere gar keine eigene Spannung. Bei 0 Volt keinen Spannungsteiler bauen lassen, sondern erst die Klemme prüfen.
 
 ## Fehlersuche
 
@@ -56,7 +56,7 @@ Komplette YAML und Log ab der ersten Fehlermeldung ansehen, dann die wahrscheinl
 | LED an, aber weder WLAN noch Hotspot | Stromversorgung: mit Powerbank testen |
 | Handy zeigt am Hotspot „No permission“ | Automatisches Anmeldefenster, kann kein Passwort abfragen. `http://192.168.4.1` im normalen Browser öffnen |
 | `Secret ... not defined` | Name in der richtigen `secrets.yaml`, Schreibweise |
-| Truma: "CP Plus alive" bleibt aus | TX/RX vertauscht, gemeinsame Masse, danach am CP Plus RESET und PR SET |
+| Truma: "CP Plus alive" bleibt aus | TX/RX vertauscht, RJ12 gespiegelt (LIN ist Pin 3, GND Pin 5; falsch herum gezählt landet man auf 4 und 2), gemeinsame Masse, danach am CP Plus RESET und PR SET. Messschritte: https://github.com/havanti/esphome-truma/issues/46 |
 | BMS liefert nichts | Hersteller-App getrennt, PIN, MAC-Adresse |
 | Victron liefert nichts | VictronConnect getrennt, Bindkey |
 | Kein WireGuard-Handshake | Port, Schlüssel, Uhrzeit, Gastnetz |
