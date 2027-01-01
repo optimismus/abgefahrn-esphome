@@ -5,7 +5,7 @@ Neueste zuerst. Nach einem Update die eigenen Anpassungen in die neue Datei übe
 ## 2027-01-01
 
 ### Neu
-- Truma: Sensor „Heizung Fehlertext“ zeigt den Fehlercode in Klartext, für Combi Gas, Combi D (Diesel) und VarioHeat. Der ESP erkennt die Heizung selbst, notfalls `truma_heizung` auf `gas` oder `diesel` stellen. Gebaut mit ESPHome 2026.12.3, noch nicht mit einer echten Störung getestet.
+- Truma: Sensor „Heizung Fehlertext“ zeigt den Fehlercode in Klartext, für Combi Gas, Combi D (Diesel) und VarioHeat. Der ESP erkennt die Heizung selbst, notfalls `truma_heizung` auf `gas` oder `diesel` stellen. Läuft mit ESPHome 2026.12.3 an unserer Combi 4 (Gas) und zeigt dort „Kein Fehler“, eine echte Störung hatten wir noch nicht.
 - `FEHLERCODES.md`: Truma-Fehlercodes zum Nachschlagen, mit ersten Schritten und Quelle. Enthält auch Codes, die in der Truma-Anleitung fehlen.
 - Dieses Änderungsprotokoll.
 
@@ -13,7 +13,8 @@ Neueste zuerst. Nach einem Update die eigenen Anpassungen in die neue Datei übe
 - Webinterface beider ESPs: Login ist jetzt optional und ab Werk auskommentiert. Jeder entscheidet selbst, vier Zeilen unter `web_server`.
 - Ohne Login schützt nur das WLAN-Passwort. Bitte ein eigenes Hotspot-Passwort setzen und die ESPs nicht direkt in fremde WLANs hängen.
 - WireGuard: In beiden YAMLs steht jetzt, wofür `CONFIG_LWIP_TCP_MSS: "1200"` gut ist und woran man merkt, dass die Zeile fehlt. Der Skill kennt den Fehler „ESP online, in Home Assistant nicht verfügbar“.
-- WireGuard: Das Gastnetz zu Hause ist nur noch eine Empfehlung, der ESP darf auch ins normale Heim-WLAN. `netmask` steht jetzt auf 255.255.255.255 (/32).
+- WireGuard: Das Gastnetz zu Hause ist nur noch eine Empfehlung, der ESP darf auch ins normale Heim-WLAN. `netmask` steht jetzt auf 255.255.255.255 (/32), so läuft es bei unserem Truma-ESP im Gastnetz.
+- Truma: „Heizung Fehlertext“ meldet sich nur noch, wenn sich der Text ändert, vorher alle 10 Sekunden.
 
 ## 2026-12-26
 

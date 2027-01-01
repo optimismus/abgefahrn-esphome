@@ -291,7 +291,12 @@ packages:
     text_sensor:
       - platform: template
         name: "Heizung Fehlertext"
+        id: heizung_fehlertext
         update_interval: 10s
+        filters:                     # nur melden, wenn sich der Text geändert hat
+          - lambda: |-
+              if (x == id(heizung_fehlertext).state) return {};
+              return x;
         lambda: |-
           using truma_inetbox::TRUMA_DEVICE;
           const float wert = id(heizung_fehlercode).state;

@@ -54,9 +54,9 @@ Stand 01.01.2027:
 | Datei | ESPHome 2026.11.2 (Windows-App) | ESPHome 2026.12 (Home Assistant) |
 |---|---|---|
 | `ble-esp.yaml` | gebaut, startet auf einem ESP32, Webinterface erreichbar (mit den Beispielwerten, ohne Bluetooth-Geräte) | 2026.12.2: gebaut |
-| `truma-esp.yaml` | gebaut, startet auf einem ESP32 (ohne angeschlossene Heizung) | 2026.12.3: gebaut, mit den Fehlertexten |
+| `truma-esp.yaml` | gebaut, startet auf einem ESP32 (ohne angeschlossene Heizung) | 2026.12.3: läuft in unserem Wohnmobil an einer Combi 4 (Gas), mit WireGuard |
 
-Die Fehlertexte der Truma haben wir noch nicht mit einer echten Störung erlebt. Die kleinen Änderungen vom 01.01.2027 an `ble-esp.yaml` (Login, WireGuard-Hinweise) sind mit allen drei Versionen geprüft, aber nicht neu gebaut. In unserem Wohnmobil laufen beide ESPs mit eigenen, älteren Fassungen dieser Dateien.
+Die Fehlertexte der Truma haben wir noch nicht mit einer echten Störung erlebt. Die kleinen Änderungen vom 01.01.2027 an `ble-esp.yaml` (Login, WireGuard-Hinweise) sind mit allen drei Versionen geprüft, aber nicht neu gebaut. Unser Truma-ESP läuft seit dem 01.01.2027 mit dieser Vorlage, angepasst sind nur WLAN, WireGuard und ein paar Namen. Der Filter bei „Heizung Fehlertext“ kam erst danach dazu, er ist geprüft, aber noch nicht gebaut. Unser Bluetooth-ESP läuft noch mit einer eigenen, älteren Fassung.
 
 ## Strom und Spannung
 
