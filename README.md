@@ -8,7 +8,7 @@ Heizung, Batterie, Ladebooster und Thermometer im Wohnmobil mit zwei kleinen ESP
 
 Wir erzählen hier, was wir in unserem eigenen Wohnmobil gebastelt haben. Wir sind keine Elektrofachleute und verkaufen nichts. Wer etwas davon nachbaut, bastelt selbst und auf eigene Verantwortung: Dabei können Geräte kaputtgehen, Kurzschlüsse entstehen oder Garantieansprüche verloren gehen. Eine Haftung übernehmen wir nicht, soweit das gesetzlich zulässig ist. Wer unsicher ist, lässt eine Fachkraft ran.
 
-Mit den Herstellern der genannten Geräte haben wir nichts zu tun.
+Mit den Herstellern der genannten Geräte haben wir keine Geschäftsbeziehung.
 
 ## Was ist drin?
 
