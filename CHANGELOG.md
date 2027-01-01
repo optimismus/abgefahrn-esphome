@@ -15,6 +15,7 @@ Neueste zuerst. Nach einem Update die eigenen Anpassungen in die neue Datei übe
 - WireGuard: In beiden YAMLs steht jetzt, wofür `CONFIG_LWIP_TCP_MSS: "1200"` gut ist und woran man merkt, dass die Zeile fehlt. Der Skill kennt den Fehler „ESP online, in Home Assistant nicht verfügbar“.
 - WireGuard: Das Gastnetz zu Hause ist nur noch eine Empfehlung, der ESP darf auch ins normale Heim-WLAN. `netmask` steht jetzt auf 255.255.255.255 (/32), so läuft es bei unserem Truma-ESP im Gastnetz.
 - Truma: „Heizung Fehlertext“ meldet sich nur noch, wenn sich der Text ändert, vorher alle 10 Sekunden.
+- Beide Vorlagen laufen jetzt in unserem Wohnmobil (ESPHome 2026.12.3), Teststand im README ergänzt.
 
 ## 2026-12-26
 
