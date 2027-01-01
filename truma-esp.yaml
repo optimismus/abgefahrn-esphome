@@ -17,6 +17,7 @@ substitutions:
   wg_address: !secret truma_wg_address
   wg_private_key: !secret truma_wg_private_key
   wg_psk: !secret truma_wg_psk
+  truma_heizung: auto              # nur für die Fehlertexte: auto, gas oder diesel
 
 # =====================================================================
 # GEMEINSAMER TEIL: in truma-esp.yaml und ble-esp.yaml identisch
@@ -40,10 +41,13 @@ web_server:
   port: 80
   version: 3
   local: true                      # Oberfläche liegt auf dem ESP, kein Internet nötig
-  auth:
-    type: digest
-    username: admin
-    password: !secret esp_web_password
+  # OPTIONAL: Login fürs Webinterface. Ohne Login kann jeder, der im selben WLAN oder
+  # im Hotspot ist, alles sehen und schalten, bei der Truma auch die Heizung.
+  # Einschalten: bei den folgenden vier Zeilen "# " entfernen.
+  # auth:
+  #   type: digest
+  #   username: admin
+  #   password: !secret esp_web_password
 
 # ----- Stufe 2: Home Assistant (wer keins hat, lässt den Block einfach stehen) -----
 api:
@@ -115,22 +119,28 @@ packages:
   # -------------------------------------------------------------------
   # OPTIONAL: WireGuard, verbindet den ESP von unterwegs mit der FritzBox zu Hause.
   # Einschalten: bei allen folgenden Zeilen bis zur nächsten Linie "# " entfernen.
-  # - Zu Hause gehört der ESP dann ins GASTNETZ, nicht ins normale Heim-WLAN
-  #   (Heimnetz und Tunnel hätten sonst denselben Adressbereich).
+  # - Zu Hause am übersichtlichsten: den ESP ins GASTNETZ hängen. Im normalen Heim-WLAN
+  #   hat er zwei IP-Adressen im selben Netz, eine vom WLAN und eine vom Tunnel.
+  #   Kein Gastnetz vorhanden oder gewünscht? Das Heim-WLAN geht auch. In Home Assistant
+  #   gehört in beiden Fällen die Tunneladresse eingetragen.
   # - Jeder ESP braucht seine eigene WireGuard-Verbindung in der FritzBox.
   # - Von uns getestet mit einer öffentlichen IPv4-Adresse zu Hause.
+  # - TCP_MSS 1200 nicht weglassen: Der Tunnel braucht in jedem Paket Platz für seine
+  #   eigenen Daten, über Mobilfunk passt oft noch weniger durch. Zu große Pakete gehen
+  #   verloren, kleine kommen an. Typisch: Der ESP ist "Online", aber Updates bleiben
+  #   hängen und Home Assistant zeigt "Nicht verfügbar".
   # -------------------------------------------------------------------
   # wireguard:
   #   esp32:
   #     framework:
   #       sdkconfig_options:
-  #         CONFIG_LWIP_TCP_MSS: "1200"  # kleinere Pakete, sonst hängen Updates im Tunnel
+  #         CONFIG_LWIP_TCP_MSS: "1200"  # kleinere Pakete, Grund siehe oben
   #   wifi:
   #     use_address: ${wg_address}       # Updates und Logs laufen über den Tunnel
   #   wireguard:
   #     time_id: sntp_time
   #     address: ${wg_address}
-  #     netmask: 255.255.255.0
+  #     netmask: 255.255.255.255         # /32, nur dieses eine Gerät
   #     private_key: ${wg_private_key}
   #     peer_endpoint: !secret wg_endpoint
   #     peer_port: !secret wg_port
@@ -173,6 +183,7 @@ packages:
         stop_bits: 2
 
     truma_inetbox:
+      id: truma_hub
       uart_id: lin_uart_bus
       time_id: sntp_time
       lin_checksum: VERSION_2
@@ -203,7 +214,7 @@ packages:
     select:
       - platform: truma_inetbox
         name: "Energiemix"
-        type: HEATER_ENERGY_MIX_GAS
+        type: HEATER_ENERGY_MIX_GAS  # bei Diesel: HEATER_ENERGY_MIX_DIESEL
       - platform: truma_inetbox
         name: "Lüfter"
         type: HEATER_FAN_MODE_COMBI
@@ -243,6 +254,8 @@ packages:
       - platform: truma_inetbox
         name: "Heizung Fehlercode"
         type: HEATER_ERROR_CODE
+        id: heizung_fehlercode
+        accuracy_decimals: 0
       - platform: truma_inetbox
         name: "Betriebsstatus"
         type: OPERATING_STATUS
@@ -266,3 +279,111 @@ packages:
     text_sensor:
       - platform: truma_inetbox
         name: "ESPHome Truma Version"
+
+  # -------------------------------------------------------------------
+  # Fehlercode der Truma in Klartext, im Webinterface und in Home Assistant
+  # Gas und Diesel haben teils gleiche Nummern mit anderer Bedeutung. Der ESP
+  # erkennt die Heizung selbst. Passt der Text nicht zu eurer Heizung, oben unter
+  # "substitutions" bei truma_heizung "gas" oder "diesel" statt "auto" eintragen.
+  # Kurzfassung ohne Gewähr, es gilt die Anleitung der Heizung. Liste: FEHLERCODES.md
+  # -------------------------------------------------------------------
+  fehlertext:
+    text_sensor:
+      - platform: template
+        name: "Heizung Fehlertext"
+        update_interval: 10s
+        lambda: |-
+          using truma_inetbox::TRUMA_DEVICE;
+          const float wert = id(heizung_fehlercode).state;
+          if (std::isnan(wert)) return {};
+          const int code = (int) wert;
+          const std::string art = "${truma_heizung}";
+          const auto typ = id(truma_hub).get_heater_device();
+          const bool diesel = art == "diesel" || (art == "auto" && typ == TRUMA_DEVICE::HEATER_COMBI6D);
+          const bool gas = art == "gas" || (art == "auto" && typ == TRUMA_DEVICE::HEATER_COMBI4);
+          const bool vario = art == "auto" && typ == TRUMA_DEVICE::HEATER_VARIO;
+          if (code == 0) return std::string("Kein Fehler");
+          if (code == 255) return std::string("Heizung antwortet nicht: 12 Volt, Sicherung und Kabel zum CP Plus prüfen");
+          if (gas) {
+            switch (code) {
+              case 17: case 401: return std::string("Wasser zu heiß, Boiler leer? Abkühlen lassen, Wasser auffüllen");
+              case 18: case 402: return std::string("Luft zu heiß: Warmluftrohre und Luftansaugung prüfen");
+              case 21: case 621: return std::string("Raumfühler meldet nichts Sinnvolles: Fühler, Kabel und Stecker prüfen");
+              case 24: case 303: case 411: return std::string("Batterie fast leer, bald Unterspannung: laden");
+              case 44: case 302: case 418: return std::string("12 Volt zu niedrig: Batterie laden, Kontakte prüfen");
+              case 43: case 301: case 417: return std::string("12 Volt zu hoch: Ladegerät und Solar prüfen");
+              case 29: case 624: return std::string("Beheizung vom Frostwächter (FrostControl) gestört: Truma-Service");
+              case 42: case 412: return std::string("Fenster beim Kamin steht offen: schließen, dann läuft die Heizung wieder");
+              case 45: case 407: return std::string("230 Volt fehlen: Landstrom und Sicherung prüfen");
+              case 419: case 632: return std::string("Überhitzungsschutz 230 Volt hat ausgelöst: zurückstellen, siehe Anleitung");
+              case 408: return std::string("Gas fehlt im Mischbetrieb: Flasche und Ventile prüfen");
+              case 112: case 121: case 202: case 211: case 507: case 516: case 517: return std::string("Gas kommt nicht an oder Flamme aus: Flasche, Ventile, Regler prüfen");
+              case 122: case 212: return std::string("Flamme nicht erkannt: Gas, Regler, Zuluft und Kamin prüfen");
+              case 607: return std::string("Gesperrt, zu oft zurückgesetzt: 15 Minuten warten");
+              case 113: case 203: case 508: return std::string("Gasventil schließt eventuell nicht: Heizung aus, Gasflasche zu, Truma-Service");
+              case 30: case 31: case 33: case 34: case 100: case 510: case 528: case 529: case 530: case 532: case 533: case 534: return std::string("Gasventil oder Kabelbaum defekt: Truma-Service");
+              case 41: case 148: case 238: case 603: case 617: return std::string("Nach Überhitzung gesperrt: nur der Truma-Service kann entsperren");
+              case 48: case 94: case 149: case 150: case 184: case 239: case 240: case 502: case 503: case 512: case 513: case 605: return std::string("Überhitzung: ausschalten, abkühlen lassen, Boiler füllen, Luftwege prüfen, sonst Truma-Service");
+              case 4: case 5: case 6: case 89: case 118: case 119: case 127: case 208: case 209: case 217: case 506: case 515: case 522: case 524: case 525: case 526: return std::string("Verbrennungsluftmotor gestört: 12 Volt, Kabel und Stecker prüfen, sonst Motor tauschen lassen");
+              case 133: return std::string("Elektronik oder Verbrennungsluftmotor: 12 Volt, Kabel und Stecker prüfen, sonst Truma-Service");
+              case 25: case 26: case 46: case 69: case 627: case 628: return std::string("Umluftmotor gestört: Stecker prüfen, sonst Truma-Service");
+              case 36: case 61: case 68: case 81: case 88: case 101: case 171: case 178: case 509: case 523: case 527: return std::string("Zündung gestört: Truma-Service");
+              case 80: case 170: return std::string("12 Volt schwankt oder Zündung stört: Batterie und Kontakte prüfen, sonst Truma-Service");
+              case 60: case 514: return std::string("12 Volt schwankt oder war unterbrochen: Batterie, Kontakte und Sicherung prüfen");
+              case 116: case 117: case 206: case 207: return std::string("12 Volt unsauber: Ladegerät und Solar testweise vom Bordnetz trennen");
+              case 20: case 619: return std::string("Wassertemperaturfühler defekt: Truma-Service");
+              case 10: case 22: case 504: case 620: return std::string("Lufttemperaturfühler defekt: Truma-Service");
+              case 28: case 622: return std::string("Bedienteil oder Kabel defekt: Kabel und Stecker prüfen");
+              case 608: return std::string("Bedienteil passt nicht zur Heizung: am CP Plus RESET, dann PR SET");
+              case 623: return std::string("Heizung aus- und wieder einschalten");
+              case 304: return std::string("Flamme neu gezündet, nichts zu tun");
+              case 420: return std::string("230 Volt zu hoch: Landstrom trennen und prüfen lassen");
+              case 19: return std::string("Falsche Elektronik eingebaut: Truma-Service");
+              case 8: case 11: case 15 ... 16: case 23: case 32: case 35:
+              case 37 ... 40: case 47: case 49 ... 59: case 62 ... 67: case 70 ... 79: case 82 ... 87:
+              case 90 ... 93: case 96 ... 99: case 102 ... 111: case 120: case 123 ... 126: case 128 ... 131:
+              case 134 ... 147: case 160 ... 169: case 172 ... 177: case 180 ... 183: case 186 ... 201: case 210:
+              case 213 ... 216: case 218 ... 221: case 223 ... 237: case 305: case 413 ... 414: case 421:
+              case 501: case 505: case 511: case 520 ... 521: case 531: case 535 ... 539:
+              case 601 ... 602: case 604: case 606: case 609 ... 614: case 625 ... 626: case 629 ... 631:
+              case 633 ... 636: case 700 ... 758: case 800 ... 858:
+                return std::string("Elektronikfehler oder unsaubere 12 Volt: Batterie laden, Ladegerät und Solar testweise trennen, sonst Truma-Service");
+            }
+          } else if (diesel) {
+            switch (code) {
+              case 111: return std::string("Raumfühler meldet nichts Sinnvolles: Fühler, Kabel und Stecker prüfen");
+              case 121: return std::string("Dieselpumpe läuft nicht oder Heizung wurde zu warm: Luftwege frei machen, abkühlen lassen");
+              case 122: return std::string("Kein Diesel: Tank fast leer oder Fahrzeug schräg");
+              case 131: return std::string("Heizung und CP Plus hören sich nicht: Kabel und Stecker prüfen");
+              case 132: return std::string("Heizelement FrostControl oder Elektronik: Ladegerät und Solar testweise trennen, sonst Truma-Service");
+              case 150: return std::string("Luft zu heiß: Warmluftrohre und Luftansaugung prüfen");
+              case 151: case 152: return std::string("Wasser zu heiß, Boiler leer? Abkühlen lassen, Wasser auffüllen");
+              case 160: case 302: case 418: case 541: return std::string("12 Volt zu niedrig: Batterie laden, Kontakte prüfen");
+              case 161: return std::string("12 Volt zu niedrig, bei älteren Geräten zu hoch: Batterie und Ladegerät prüfen");
+              case 301: case 417: case 540: return std::string("12 Volt zu hoch: Ladegerät und Solar prüfen");
+              case 170: case 303: case 411: return std::string("Batterie fast leer, bald Unterspannung: laden");
+              case 162: return std::string("Fenster beim Kamin steht offen: schließen, dann läuft die Heizung wieder");
+              case 163: return std::string("Temperaturschalter offen: abkühlen lassen, bei Wiederholung Truma-Service");
+              case 164: return std::string("230 Volt fehlen: Landstrom, Sicherung, Überhitzungsschutz prüfen");
+              case 423: return std::string("Erstbefüllung steht aus: mit 30 °C Raumtemperatur starten");
+              case 424: return std::string("Erstbefüllung läuft: nicht ausschalten, Strom nicht trennen");
+              case 560: case 561: return std::string("Heizung startet nicht oder ist gesperrt: Diesel prüfen, sonst Truma-Service");
+              case 565: return std::string("Flamme mehrfach nicht erkannt: Dieselzufuhr prüfen");
+              case 110: return std::string("Einstellungen des Bedienteils kommen nicht an: Kabel prüfen");
+              case 133: return std::string("Kurzschluss im Verbrennungsluftmotor am Kamin: Kabel und Stecker prüfen, sonst Motor tauschen lassen");
+              case 563: return std::string("Verbrennungsluftmotor oder Elektronik gestört: Truma-Service");
+              case 653: return std::string("Nach zu vielen Rücksetzungen gesperrt: Truma-Service");
+            }
+          } else if (vario) {
+            switch (code) {
+              case 2: case 16: return std::string("Flamme nicht erkannt: Gas, Regler, Zuluft und Kamin prüfen");
+              case 25: return std::string("12 Volt zu hoch: Ladegerät und Solar prüfen");
+              case 26: return std::string("12 Volt zu niedrig: Batterie laden, Kontakte prüfen");
+              case 27: return std::string("Luft blockiert: Warmluftrohre und Luftansaugung prüfen");
+              case 28: return std::string("Fenster beim Kamin steht offen: schließen, dann läuft die Heizung wieder");
+              case 29: return std::string("Batterie fast leer, bald Unterspannung: laden");
+            }
+          }
+          if (!gas && !diesel && !vario)
+            return "Code " + std::to_string(code) + ": Heizung nicht erkannt, truma_heizung einstellen";
+          return "Code " + std::to_string(code) + ": in keiner Liste. Code notieren, Truma-Service fragen";

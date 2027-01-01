@@ -40,10 +40,13 @@ web_server:
   port: 80
   version: 3
   local: true                      # Oberfläche liegt auf dem ESP, kein Internet nötig
-  auth:
-    type: digest
-    username: admin
-    password: !secret esp_web_password
+  # OPTIONAL: Login fürs Webinterface. Ohne Login kann jeder, der im selben WLAN oder
+  # im Hotspot ist, alles sehen und schalten, bei der Truma auch die Heizung.
+  # Einschalten: bei den folgenden vier Zeilen "# " entfernen.
+  # auth:
+  #   type: digest
+  #   username: admin
+  #   password: !secret esp_web_password
 
 # ----- Stufe 2: Home Assistant (wer keins hat, lässt den Block einfach stehen) -----
 api:
@@ -115,22 +118,28 @@ packages:
   # -------------------------------------------------------------------
   # OPTIONAL: WireGuard, verbindet den ESP von unterwegs mit der FritzBox zu Hause.
   # Einschalten: bei allen folgenden Zeilen bis zur nächsten Linie "# " entfernen.
-  # - Zu Hause gehört der ESP dann ins GASTNETZ, nicht ins normale Heim-WLAN
-  #   (Heimnetz und Tunnel hätten sonst denselben Adressbereich).
+  # - Zu Hause am übersichtlichsten: den ESP ins GASTNETZ hängen. Im normalen Heim-WLAN
+  #   hat er zwei IP-Adressen im selben Netz, eine vom WLAN und eine vom Tunnel.
+  #   Kein Gastnetz vorhanden oder gewünscht? Das Heim-WLAN geht auch. In Home Assistant
+  #   gehört in beiden Fällen die Tunneladresse eingetragen.
   # - Jeder ESP braucht seine eigene WireGuard-Verbindung in der FritzBox.
   # - Von uns getestet mit einer öffentlichen IPv4-Adresse zu Hause.
+  # - TCP_MSS 1200 nicht weglassen: Der Tunnel braucht in jedem Paket Platz für seine
+  #   eigenen Daten, über Mobilfunk passt oft noch weniger durch. Zu große Pakete gehen
+  #   verloren, kleine kommen an. Typisch: Der ESP ist "Online", aber Updates bleiben
+  #   hängen und Home Assistant zeigt "Nicht verfügbar".
   # -------------------------------------------------------------------
   # wireguard:
   #   esp32:
   #     framework:
   #       sdkconfig_options:
-  #         CONFIG_LWIP_TCP_MSS: "1200"  # kleinere Pakete, sonst hängen Updates im Tunnel
+  #         CONFIG_LWIP_TCP_MSS: "1200"  # kleinere Pakete, Grund siehe oben
   #   wifi:
   #     use_address: ${wg_address}       # Updates und Logs laufen über den Tunnel
   #   wireguard:
   #     time_id: sntp_time
   #     address: ${wg_address}
-  #     netmask: 255.255.255.0
+  #     netmask: 255.255.255.255         # /32, nur dieses eine Gerät
   #     private_key: ${wg_private_key}
   #     peer_endpoint: !secret wg_endpoint
   #     peer_port: !secret wg_port

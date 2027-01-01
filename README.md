@@ -17,6 +17,8 @@ Mit den Herstellern der genannten Geräte haben wir nichts zu tun.
 | `ble-esp.yaml` | Bluetooth: Liontron/JBD-BMS, BlueBattery, Victron Orion, Thermometer |
 | `truma-esp.yaml` | Truma Combi (Gas) mit CP Plus über den LIN-Bus |
 | `secrets.example.txt` | Vorlage für alle Passwörter, Schlüssel und Adressen |
+| `FEHLERCODES.md` | Truma-Fehlercodes in Klartext, Gas und Diesel |
+| `CHANGELOG.md` | Was sich wann geändert hat |
 | `KI.md` | So lässt man sich von einer KI helfen, mit fertigem Prompt |
 | `skill/womo-esphome/SKILL.md` | Dasselbe Wissen als Skill für KIs, die Skills laden können |
 
@@ -24,7 +26,7 @@ Truma und Bluetooth laufen auf zwei getrennten ESP32. Man kann also auch nur ein
 
 ## Zwei Stufen
 
-1. **Webinterface:** Der ESP spannt einen eigenen Hotspot auf. Handy verbinden, `http://192.168.4.1` im normalen Browser öffnen, mit `admin` anmelden, fertig. Erscheint von selbst eine Seite mit „No permission“, ist das kein Fehler: Dieses Fenster kann nur kein Passwort abfragen. Das geht ohne Internet und ohne Home Assistant.
+1. **Webinterface:** Der ESP spannt einen eigenen Hotspot auf. Handy verbinden, `http://192.168.4.1` im normalen Browser öffnen, fertig. Ab Werk gibt es kein Login, es schützt das WLAN-Passwort: Wer im selben WLAN oder im Hotspot ist, sieht alles und kann schalten, beim Truma-ESP auch die Heizung. Also ein eigenes Hotspot-Passwort setzen und die ESPs nicht direkt in fremde WLANs hängen. Wer mehr Schutz möchte, schaltet in der YAML unter `web_server` das Login ein (vier Zeilen, Benutzer `admin`). Erscheint dann am Handy von selbst eine Seite mit „No permission“, ist das kein Fehler: Dieses Fenster kann nur kein Passwort abfragen. Das geht alles ohne Internet und ohne Home Assistant.
 2. **Home Assistant:** Alle Werte landen in Home Assistant, Automationen sind möglich, aber kein Muss. Lohnt sich, wenn man es ohnehin nutzt.
 
 Zugriff von unterwegs braucht einen Router im Wohnmobil **und** eine Verbindung nach Hause, zum Beispiel WireGuard. Steht das Wohnmobil im heimischen WLAN, ist kein eigener Router nötig.
@@ -41,16 +43,20 @@ Zugriff von unterwegs braucht einen Router im Wohnmobil **und** eine Verbindung 
 
 Verdrahtung für Truma: [Hardware-Anleitung von Havanti](https://github.com/havanti/esphome-truma/blob/main/hardware/README.md). Achtung, bei unserem LIN-Modul (T151) sind TX und RX aus Sicht des Moduls beschriftet und mussten getauscht werden. Die Anleitung enthält dazu seit Dezember 2026 den Hinweis „Beschriftung prüfen“ samt Messanleitung, danke an Roland von Havanti ([Issue 46](https://github.com/havanti/esphome-truma/issues/46)).
 
+## Fehlercodes der Truma
+
+Neben der Zahl („Heizung Fehlercode“) gibt es den Sensor „Heizung Fehlertext“ in Klartext, im Webinterface und in Home Assistant. Gas und Diesel nutzen teils dieselben Nummern für verschiedene Fehler, der ESP erkennt die Heizung selbst. Klappt das nicht, steht dort „Heizung nicht erkannt“, dann in der YAML bei `truma_heizung` `gas` oder `diesel` eintragen. Alle Codes für Gas, Diesel, VarioHeat und Klimaanlage: [FEHLERCODES.md](FEHLERCODES.md). Ohne Gewähr, maßgeblich ist die Anleitung eurer Heizung. Eine Dieselheizung haben wir selbst nicht getestet.
+
 ## Was ist getestet?
 
-Stand 26.12.2026:
+Stand 01.01.2027:
 
-| Datei | ESPHome 2026.11.2 (Windows-App) | ESPHome 2026.12.2 (Home Assistant) |
+| Datei | ESPHome 2026.11.2 (Windows-App) | ESPHome 2026.12 (Home Assistant) |
 |---|---|---|
-| `ble-esp.yaml` | gebaut, startet auf einem ESP32, Webinterface erreichbar (mit den Beispielwerten, ohne Bluetooth-Geräte) | gebaut |
-| `truma-esp.yaml` | gebaut, startet auf einem ESP32 (ohne angeschlossene Heizung) | nur Konfiguration geprüft |
+| `ble-esp.yaml` | gebaut, startet auf einem ESP32, Webinterface erreichbar (mit den Beispielwerten, ohne Bluetooth-Geräte) | 2026.12.2: gebaut |
+| `truma-esp.yaml` | gebaut, startet auf einem ESP32 (ohne angeschlossene Heizung) | 2026.12.3: gebaut, mit den Fehlertexten |
 
-Danach kam in `truma-esp.yaml` noch `restore_mode: DISABLED` bei den beiden Schaltern dazu. Diese Änderung ist geprüft, aber noch nicht aufgespielt. In unserem Wohnmobil laufen beide ESPs mit eigenen, älteren Fassungen dieser Dateien.
+Die Fehlertexte der Truma haben wir noch nicht mit einer echten Störung erlebt. Die kleinen Änderungen vom 01.01.2027 an `ble-esp.yaml` (Login, WireGuard-Hinweise) sind mit allen drei Versionen geprüft, aber nicht neu gebaut. In unserem Wohnmobil laufen beide ESPs mit eigenen, älteren Fassungen dieser Dateien.
 
 ## Strom und Spannung
 

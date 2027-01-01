@@ -29,7 +29,7 @@ Die Person ist meist Laie bei Elektronik und ESPHome. Einfach erklären, einen S
 - ESPHome ab 2026.11.2, Framework `esp-idf`.
 - **Der gemeinsame Teil ist in beiden Dateien identisch.** Unterschiede stehen nur in `substitutions:`. So lassen.
 - **`wifi_power_save`:** Mit Bluetooth `light`, nie `none`. Ohne Bluetooth ist `none` stabiler.
-- **Kein `captive_portal`:** Es verdeckt im Hotspot das Webinterface.
+- **Kein `captive_portal`:** Es verdeckt im Hotspot das Webinterface. Außerdem ersetzt ein dort eingetragenes WLAN alle Netze aus der YAML, auch nach einem Neustart, bis zur nächsten geänderten Firmware.
 - **`reboot_timeout: 0s`** bei `api:`, `wifi:` und `wireguard:`, sonst startet der ESP ohne Gegenstelle regelmäßig neu.
 - **Truma und Bluetooth auf zwei ESPs:** WLAN und Bluetooth teilen sich ein Funkmodul.
 - **Bluetooth-Verbindungen:** `ble_client` hält eine feste Verbindung, davon standardmäßig höchstens drei. Victron und Thermometer werden nur mitgehört und zählen nicht.
@@ -39,9 +39,9 @@ Die Person ist meist Laie bei Elektronik und ESPHome. Einfach erklären, einen S
   - Original-Firmware von Xiaomi: geht mit der Vorlage nicht
 - **Liontron:** Der Block `liontron` (JBD-BMS) läuft bei uns mit einer Liontron-Batterie. Bei Liontron nicht nach dem BMS fragen, sondern den Block verwenden und das als Annahme nennen. Bei anderen Marken klären, ob ein JBD-BMS verbaut ist.
 - **BMS:** Nur eine Verbindung gleichzeitig, die Hersteller-App muss getrennt sein. `update_interval: 5s` hat sich bewährt, 30 s nicht.
-- **WireGuard zur FritzBox:** Zu Hause muss der ESP ins Gastnetz. Das ändert nichts an der YAML, also nicht danach fragen, sondern bei `wifi_home_ssid` darauf hinweisen. Eine eigene Verbindung pro ESP, Port aus der FritzBox-Datei übernehmen. Getestet mit öffentlicher IPv4-Adresse zu Hause.
+- **WireGuard zur FritzBox:** Zu Hause das Gastnetz empfehlen, aber nicht verlangen: Im normalen Heim-WLAN hat der ESP zwei IP-Adressen im selben Netz (WLAN und Tunnel), das verwirrt Laien. Technisch geht es auch ohne Gastnetz (Tunneladresse als /32). Das ändert nichts an der YAML, also nicht danach fragen, sondern bei `wifi_home_ssid` kurz darauf hinweisen. In Home Assistant immer die Tunneladresse eintragen. Eine eigene Verbindung pro ESP, Port aus der FritzBox-Datei übernehmen. Getestet mit öffentlicher IPv4-Adresse zu Hause.
 - **Nur 2,4 GHz:** Der klassische ESP32 kann kein 5-GHz-WLAN. Bei den WLAN-Werten darauf hinweisen, dass das 2,4-GHz-Band eingeschaltet sein muss, auch im Gastnetz, am Womo-Router und im Handy-Hotspot.
-- **Fremde WLANs:** Der ESP kennt nur die eingetragenen Netze und kann keine Anmeldeseiten. Campingplatz-WLAN gibt der Router im Womo weiter.
+- **Fremde WLANs:** Die ESPs nie direkt in ein fremdes WLAN hängen, das Webinterface hat ab Werk kein Login (optional unter `web_server`, auskommentiert). Der ESP kennt nur die eingetragenen Netze und kann keine Anmeldeseiten. Campingplatz-WLAN gibt der Router im Womo weiter.
 - **API-Schlüssel:** Die Werte in `secrets.example.txt` sind öffentliche Beispiele (Text „UNSICHER“). Immer darauf hinweisen, dass sie vor dem Einbau ersetzt werden müssen.
 - **secrets.yaml:** ESPHome hat eine eigene, in Home Assistant `/config/esphome/secrets.yaml`.
 
@@ -56,10 +56,13 @@ Komplette YAML und Log ab der ersten Fehlermeldung ansehen, dann die wahrscheinl
 |---|---|
 | Hotspot da, aber der ESP kommt nicht ins WLAN ("No networks found") | 2,4 GHz im WLAN, Gastnetz oder Womo-Router ausgeschaltet (der ESP32 kann kein 5 GHz), Name oder Passwort falsch geschrieben, zu weit weg |
 | LED an, aber weder WLAN noch Hotspot | Stromversorgung: mit Powerbank testen |
-| Handy zeigt am Hotspot „No permission“ | Automatisches Anmeldefenster, kann kein Passwort abfragen. `http://192.168.4.1` im normalen Browser öffnen |
+| Handy zeigt am Hotspot „No permission“ (nur bei eingeschaltetem Login) | Automatisches Anmeldefenster, kann kein Passwort abfragen. `http://192.168.4.1` im normalen Browser öffnen |
 | `Secret ... not defined` | Name in der richtigen `secrets.yaml`, Schreibweise |
 | Truma: "CP Plus alive" bleibt aus | TX/RX vertauscht, RJ12 gespiegelt (LIN ist Pin 3, GND Pin 5; falsch herum gezählt landet man auf 4 und 2), gemeinsame Masse, danach am CP Plus RESET und PR SET. Messschritte: https://github.com/havanti/esphome-truma/issues/46 |
+| Truma zeigt einen Fehlercode | Erst klären, ob Gas oder Diesel, die Nummern bedeuten Verschiedenes. Sensor „Heizung Fehlertext“ oder `FEHLERCODES.md` im Repo. Bei unbekannten Codes auf die Truma-Anleitung verweisen, nichts raten |
 | BMS liefert nichts | Hersteller-App getrennt, PIN, MAC-Adresse |
 | Victron liefert nichts | VictronConnect getrennt, Bindkey |
-| Kein WireGuard-Handshake | Port, Schlüssel, Uhrzeit, Gastnetz |
+| Kein WireGuard-Handshake | Port, Schlüssel, Uhrzeit |
+| ESP ist online und der Tunnel steht, aber Home Assistant zeigt „Nicht verfügbar“ oder Updates bleiben hängen | In Home Assistant beim ESPHome-Gerät unter „Neu konfigurieren“ den Host prüfen: Dort muss die Tunneladresse stehen, Home Assistant überschreibt sie manchmal mit einer alten oder der WLAN-Adresse, bei uns auch nach einem Neustart von Home Assistant. Danach prüfen, ob `CONFIG_LWIP_TCP_MSS: "1200"` in der YAML aktiv ist |
+| Download der `.bin` aus dem Device Builder klappt am Handy nicht | Am PC herunterladen |
 | Thermometer liefert nichts | Sendet es BTHome v2 unverschlüsselt (Shelly BLU H&T ab Werk, pvvx-Firmware)? pvvx ab 6.0 braucht `bthome_mithermometer`, ältere im Format Custom `pvvx_mithermometer`; MAC-Adresse, Batterie |
