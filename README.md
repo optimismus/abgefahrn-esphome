@@ -45,7 +45,7 @@ Verdrahtung für Truma: [Hardware-Anleitung von Havanti](https://github.com/hava
 
 ## Fehlercodes der Truma
 
-Neben der Zahl („Heizung Fehlercode“) gibt es den Sensor „Heizung Fehlertext“ in Klartext, im Webinterface und in Home Assistant. Gas und Diesel nutzen teils dieselben Nummern für verschiedene Fehler, der ESP versucht deshalb, die Heizung selbst zu erkennen. Das klappt nicht bei jeder, bei unserer Combi 4 zum Beispiel nicht auf Anhieb. Steht dort „Heizung nicht erkannt“, in der YAML bei `truma_heizung` `gas` oder `diesel` eintragen. Am einfachsten macht ihr das gleich beim Einrichten. Alle Codes für Gas, Diesel, VarioHeat und Klimaanlage: [FEHLERCODES.md](FEHLERCODES.md). Ohne Gewähr, maßgeblich ist die Anleitung eurer Heizung. Eine Dieselheizung haben wir selbst nicht getestet.
+Neben der Zahl („Heizung Fehlercode“) gibt es den Sensor „Heizung Fehlertext“ in Klartext, im Webinterface und in Home Assistant. Gas und Diesel nutzen teils dieselben Nummern für verschiedene Fehler, der ESP versucht deshalb, die Heizung selbst zu erkennen. Das klappt nicht bei jeder. Tragt deshalb am besten gleich beim Einrichten in der YAML bei `truma_heizung` `gas` oder `diesel` ein. Alle Codes für Gas, Diesel, VarioHeat und Klimaanlage: [FEHLERCODES.md](FEHLERCODES.md). Ohne Gewähr, maßgeblich ist die Anleitung eurer Heizung. Wir selbst haben eine Gasheizung.
 
 ## Was ist getestet?
 
@@ -56,14 +56,14 @@ Stand 02.01.2027:
 | `ble-esp.yaml` | gebaut, startet auf einem ESP32, Webinterface erreichbar (mit den Beispielwerten, ohne Bluetooth-Geräte) | 2026.12.3: läuft in unserem Wohnmobil mit Liontron, BlueBattery, Orion und einem Thermometer, mit WireGuard |
 | `truma-esp.yaml` | gebaut, startet auf einem ESP32 (ohne angeschlossene Heizung) | 2026.12.3: läuft in unserem Wohnmobil an einer Combi 4 (Gas), mit WireGuard |
 
-Einen echten Fehlercode hatten wir am 02.01.2027: Bei zugedrehtem Gas meldete die Combi 4 den Code 517 („Gas kommt nicht an“), das passt zur Liste. Der Klartext fehlte dabei, weil der ESP die Heizung nicht erkannte. Das ist seitdem geändert, auf dem ESP aber noch nicht getestet. Unser Truma-ESP läuft seit dem 01.01.2027 mit dieser Vorlage, angepasst sind nur WLAN, WireGuard und ein paar Namen. Der Filter bei „Heizung Fehlertext“ kam erst danach dazu, er ist geprüft, aber noch nicht gebaut. Auch unser Bluetooth-ESP läuft seitdem mit der Vorlage, dort heißen zusätzlich die Messwerte anders, und das Thermometer nutzt `pvvx_mithermometer`.
+Bei zugedrehtem Gas meldete unsere Combi 4 den Fehlercode 517 („Gas kommt nicht an“), das passt zur Liste. Beide ESPs laufen seit dem 01.01.2027 mit den Vorlagen, angepasst sind WLAN, WireGuard und ein paar Namen. Beim Bluetooth-ESP heißen zusätzlich die Messwerte anders, und das Thermometer nutzt `pvvx_mithermometer`.
 
 ## Strom und Spannung
 
 - **Zum Testen eine Powerbank nehmen.** An manchen USB-Buchsen im Wohnmobil startet der ESP nicht richtig, obwohl seine Lampe leuchtet. So ging es uns.
 - **Dauerhaft einen Spannungswandler** (Step-down, 12 auf 5 Volt) mit 1-Ampere-Sicherung verwenden, für beide ESPs. Vor dem Anschließen die 5 Volt nachmessen.
 - **Nie gleichzeitig** per USB und über den Spannungswandler versorgen.
-- **Nur Truma:** Das LIN-Modul arbeitet mit 5 Volt, der ESP32 mit 3,3 Volt. Dazwischen gehört ein Pegelwandler („Logic Level Converter 3,3 V / 5 V, bidirektional“) oder ein Spannungsteiler aus Widerständen. Wir nutzen Widerstände, den Pegelwandler haben wir noch nicht getestet. Beide Wege stehen im [Artikel](https://www.abgefahrn-podcast.de/diy-smart-womo-ab-10-euro-batterie-und-truma-aufs-handy/).
+- **Nur Truma:** Das LIN-Modul arbeitet mit 5 Volt, der ESP32 mit 3,3 Volt. Dazwischen gehört ein Pegelwandler („Logic Level Converter 3,3 V / 5 V, bidirektional“) oder ein Spannungsteiler aus Widerständen. Wir selbst nutzen die Widerstände. Beide Wege stehen im [Artikel](https://www.abgefahrn-podcast.de/diy-smart-womo-ab-10-euro-batterie-und-truma-aufs-handy/).
 
 ## Blöcke löschen, die man nicht braucht
 

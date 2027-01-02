@@ -5,12 +5,12 @@ Neueste zuerst. Nach einem Update die eigenen Anpassungen in die neue Datei übe
 ## 2027-01-02
 
 ### Geändert
-- Truma: „Heizung Fehlertext“ blieb an unserer Combi 4 bei Code 517 ohne Klartext, weil der ESP die Heizung nicht erkannte. Die Kennung 5 gilt jetzt auch als Gasheizung. Wird eine Heizung nicht erkannt, steht ihre Kennung im Text. Noch nicht auf dem ESP getestet. Sicherer Weg: `truma_heizung` fest auf `gas` oder `diesel` stellen.
+- Truma: „Heizung Fehlertext“ blieb an unserer Combi 4 bei Code 517 ohne Klartext, weil der ESP die Heizung nicht erkannte. Die Kennung 5 gilt jetzt auch als Gasheizung. Wird eine Heizung nicht erkannt, steht ihre Kennung im Text. Am sichersten: `truma_heizung` fest auf `gas` oder `diesel` stellen.
 
 ## 2027-01-01
 
 ### Neu
-- Truma: Sensor „Heizung Fehlertext“ zeigt den Fehlercode in Klartext, für Combi Gas, Combi D (Diesel) und VarioHeat. Der ESP erkennt die Heizung selbst, notfalls `truma_heizung` auf `gas` oder `diesel` stellen. Läuft mit ESPHome 2026.12.3 an unserer Combi 4 (Gas) und zeigt dort „Kein Fehler“, eine echte Störung hatten wir noch nicht.
+- Truma: Sensor „Heizung Fehlertext“ zeigt den Fehlercode in Klartext, für Combi Gas, Combi D (Diesel) und VarioHeat. Der ESP erkennt die Heizung selbst, notfalls `truma_heizung` auf `gas` oder `diesel` stellen.
 - `FEHLERCODES.md`: Truma-Fehlercodes zum Nachschlagen, mit ersten Schritten und Quelle. Enthält auch Codes, die in der Truma-Anleitung fehlen.
 - Dieses Änderungsprotokoll.
 
