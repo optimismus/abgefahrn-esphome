@@ -59,7 +59,7 @@ Komplette YAML und Log ab der ersten Fehlermeldung ansehen, dann die wahrscheinl
 | Handy zeigt am Hotspot „No permission“ (nur bei eingeschaltetem Login) | Automatisches Anmeldefenster, kann kein Passwort abfragen. `http://192.168.4.1` im normalen Browser öffnen |
 | `Secret ... not defined` | Name in der richtigen `secrets.yaml`, Schreibweise |
 | Truma: "CP Plus alive" bleibt aus | TX/RX vertauscht, RJ12 gespiegelt (LIN ist Pin 3, GND Pin 5; falsch herum gezählt landet man auf 4 und 2), gemeinsame Masse, danach am CP Plus RESET und PR SET. Messschritte: https://github.com/havanti/esphome-truma/issues/46 |
-| Truma zeigt einen Fehlercode | Erst klären, ob Gas oder Diesel, die Nummern bedeuten Verschiedenes. Sensor „Heizung Fehlertext“ oder `FEHLERCODES.md` im Repo. Bei unbekannten Codes auf die Truma-Anleitung verweisen, nichts raten |
+| Truma zeigt einen Fehlercode | Erst klären, ob Gas oder Diesel, die Nummern bedeuten Verschiedenes. Sensor „Heizung Fehlertext“ oder `FEHLERCODES.md` im Repo. Steht dort „Heizung nicht erkannt“, `truma_heizung` auf `gas` oder `diesel` stellen, am besten schon beim Einrichten nach der Heizung fragen und gleich eintragen. Bei unbekannten Codes auf die Truma-Anleitung verweisen, nichts raten |
 | BMS liefert nichts | Hersteller-App getrennt, PIN, MAC-Adresse |
 | Victron liefert nichts | VictronConnect getrennt, Bindkey |
 | Kein WireGuard-Handshake | Port, Schlüssel, Uhrzeit |

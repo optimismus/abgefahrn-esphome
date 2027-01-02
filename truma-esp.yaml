@@ -283,8 +283,9 @@ packages:
   # -------------------------------------------------------------------
   # Fehlercode der Truma in Klartext, im Webinterface und in Home Assistant
   # Gas und Diesel haben teils gleiche Nummern mit anderer Bedeutung. Der ESP
-  # erkennt die Heizung selbst. Passt der Text nicht zu eurer Heizung, oben unter
-  # "substitutions" bei truma_heizung "gas" oder "diesel" statt "auto" eintragen.
+  # versucht, die Heizung zu erkennen. Steht dort "Heizung nicht erkannt" oder passt
+  # der Text nicht, oben unter "substitutions" bei truma_heizung "gas" oder "diesel"
+  # statt "auto" eintragen.
   # Kurzfassung ohne Gewähr, es gilt die Anleitung der Heizung. Liste: FEHLERCODES.md
   # -------------------------------------------------------------------
   fehlertext:
@@ -304,8 +305,9 @@ packages:
           const int code = (int) wert;
           const std::string art = "${truma_heizung}";
           const auto typ = id(truma_hub).get_heater_device();
+          const int kennung = (int) typ;  // 2 und 5: Combi Gas, 3: VarioHeat, 6: Combi Diesel
           const bool diesel = art == "diesel" || (art == "auto" && typ == TRUMA_DEVICE::HEATER_COMBI6D);
-          const bool gas = art == "gas" || (art == "auto" && typ == TRUMA_DEVICE::HEATER_COMBI4);
+          const bool gas = art == "gas" || (art == "auto" && (typ == TRUMA_DEVICE::HEATER_COMBI4 || kennung == 5));
           const bool vario = art == "auto" && typ == TRUMA_DEVICE::HEATER_VARIO;
           if (code == 0) return std::string("Kein Fehler");
           if (code == 255) return std::string("Heizung antwortet nicht: 12 Volt, Sicherung und Kabel zum CP Plus prüfen");
@@ -390,5 +392,5 @@ packages:
             }
           }
           if (!gas && !diesel && !vario)
-            return "Code " + std::to_string(code) + ": Heizung nicht erkannt, truma_heizung einstellen";
+            return "Code " + std::to_string(code) + ": Heizung nicht erkannt (Kennung " + std::to_string(kennung) + "), truma_heizung einstellen";
           return "Code " + std::to_string(code) + ": in keiner Liste. Code notieren, Truma-Service fragen";

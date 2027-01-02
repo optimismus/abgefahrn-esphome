@@ -45,18 +45,18 @@ Verdrahtung für Truma: [Hardware-Anleitung von Havanti](https://github.com/hava
 
 ## Fehlercodes der Truma
 
-Neben der Zahl („Heizung Fehlercode“) gibt es den Sensor „Heizung Fehlertext“ in Klartext, im Webinterface und in Home Assistant. Gas und Diesel nutzen teils dieselben Nummern für verschiedene Fehler, der ESP erkennt die Heizung selbst. Klappt das nicht, steht dort „Heizung nicht erkannt“, dann in der YAML bei `truma_heizung` `gas` oder `diesel` eintragen. Alle Codes für Gas, Diesel, VarioHeat und Klimaanlage: [FEHLERCODES.md](FEHLERCODES.md). Ohne Gewähr, maßgeblich ist die Anleitung eurer Heizung. Eine Dieselheizung haben wir selbst nicht getestet.
+Neben der Zahl („Heizung Fehlercode“) gibt es den Sensor „Heizung Fehlertext“ in Klartext, im Webinterface und in Home Assistant. Gas und Diesel nutzen teils dieselben Nummern für verschiedene Fehler, der ESP versucht deshalb, die Heizung selbst zu erkennen. Das klappt nicht bei jeder, bei unserer Combi 4 zum Beispiel nicht auf Anhieb. Steht dort „Heizung nicht erkannt“, in der YAML bei `truma_heizung` `gas` oder `diesel` eintragen. Am einfachsten macht ihr das gleich beim Einrichten. Alle Codes für Gas, Diesel, VarioHeat und Klimaanlage: [FEHLERCODES.md](FEHLERCODES.md). Ohne Gewähr, maßgeblich ist die Anleitung eurer Heizung. Eine Dieselheizung haben wir selbst nicht getestet.
 
 ## Was ist getestet?
 
-Stand 01.01.2027:
+Stand 02.01.2027:
 
 | Datei | ESPHome 2026.11.2 (Windows-App) | ESPHome 2026.12 (Home Assistant) |
 |---|---|---|
 | `ble-esp.yaml` | gebaut, startet auf einem ESP32, Webinterface erreichbar (mit den Beispielwerten, ohne Bluetooth-Geräte) | 2026.12.3: läuft in unserem Wohnmobil mit Liontron, BlueBattery, Orion und einem Thermometer, mit WireGuard |
 | `truma-esp.yaml` | gebaut, startet auf einem ESP32 (ohne angeschlossene Heizung) | 2026.12.3: läuft in unserem Wohnmobil an einer Combi 4 (Gas), mit WireGuard |
 
-Die Fehlertexte der Truma haben wir noch nicht mit einer echten Störung erlebt. Unser Truma-ESP läuft seit dem 01.01.2027 mit dieser Vorlage, angepasst sind nur WLAN, WireGuard und ein paar Namen. Der Filter bei „Heizung Fehlertext“ kam erst danach dazu, er ist geprüft, aber noch nicht gebaut. Auch unser Bluetooth-ESP läuft seitdem mit der Vorlage, dort heißen zusätzlich die Messwerte anders, und das Thermometer nutzt `pvvx_mithermometer`.
+Einen echten Fehlercode hatten wir am 02.01.2027: Bei zugedrehtem Gas meldete die Combi 4 den Code 517 („Gas kommt nicht an“), das passt zur Liste. Der Klartext fehlte dabei, weil der ESP die Heizung nicht erkannte. Das ist seitdem geändert, auf dem ESP aber noch nicht getestet. Unser Truma-ESP läuft seit dem 01.01.2027 mit dieser Vorlage, angepasst sind nur WLAN, WireGuard und ein paar Namen. Der Filter bei „Heizung Fehlertext“ kam erst danach dazu, er ist geprüft, aber noch nicht gebaut. Auch unser Bluetooth-ESP läuft seitdem mit der Vorlage, dort heißen zusätzlich die Messwerte anders, und das Thermometer nutzt `pvvx_mithermometer`.
 
 ## Strom und Spannung
 

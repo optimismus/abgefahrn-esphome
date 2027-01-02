@@ -2,6 +2,11 @@
 
 Neueste zuerst. Nach einem Update die eigenen Anpassungen in die neue Datei übernehmen, dann validieren und installieren.
 
+## 2027-01-02
+
+### Geändert
+- Truma: „Heizung Fehlertext“ blieb an unserer Combi 4 bei Code 517 ohne Klartext, weil der ESP die Heizung nicht erkannte. Die Kennung 5 gilt jetzt auch als Gasheizung. Wird eine Heizung nicht erkannt, steht ihre Kennung im Text. Noch nicht auf dem ESP getestet. Sicherer Weg: `truma_heizung` fest auf `gas` oder `diesel` stellen.
+
 ## 2027-01-01
 
 ### Neu
